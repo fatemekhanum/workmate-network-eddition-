@@ -1,0 +1,26 @@
+name: Build installer
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: Expand-Archive (Get-ChildItem *.zip)[0].FullName -DestinationPath app
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install --frozen-lockfile
+        working-directory: app
+      - run: pnpm tauri build --bundles msi
+        working-directory: app
+      - run: |
+          New-Item -ItemType Directory out
+          Copy-Item app/src-tauri/target/release/bundle/msi/*.msi, app/deploy/* out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RestGuard-network-install
+          path: out
